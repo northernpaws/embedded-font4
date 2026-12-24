@@ -1,6 +1,6 @@
 # embedded-font4
 
-Rust library for compile-time modification and 4-bit rasterization of True-Type Fonts, intended for rendering antialiases fonts on memory-constrained embedded devices.
+Rust library for compile-time modification and 4-bit rasterization of True-Type Fonts, intended for rendering antialiased fonts on memory-constrained embedded devices.
 
 ## Example
 

@@ -2,7 +2,6 @@ extern crate proc_macro;
 use proc_macro::TokenStream;
 
 use darling::{Error, FromMeta, ast::NestedMeta};
-use quote::{format_ident, quote};
 use syn::{Expr, ExprLit, ExprRange, Lit, RangeLimits};
 
 use crate::rasterize::rasterize_to_rust;

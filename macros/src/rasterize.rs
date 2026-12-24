@@ -4,7 +4,6 @@ use std::str::FromStr;
 
 use proc_macro2::{Literal, TokenStream};
 
-use image::{DynamicImage, Rgba};
 use quote::{ToTokens, format_ident, quote};
 use rusttype::{Font, Point, Scale};
 
@@ -97,12 +96,6 @@ pub(crate) fn rasterize_to_rust(
             let width = (bounding_box.max.x - bounding_box.min.x) as u32;
             let height = (bounding_box.max.y - bounding_box.min.y) as u32;
 
-            // Create a new rgba image for debugging the output.
-            // let mut image = DynamicImage::new_rgba8(width, height).to_rgba8();
-
-            // Use a dark red colour
-            let colour = (150, 0, 0);
-
             let mut pixels: Vec<f32> = Vec::new();
             pixels.resize(width as usize * height as usize, 0.0);
 
@@ -131,23 +124,10 @@ pub(crate) fn rasterize_to_rust(
                 //
                 // You'd think it would, but there where some issues.
                 pixels[(y * width + x) as usize] = v;
-
-                // Debug image draw
-                // image.put_pixel(
-                //     x,
-                //     y,
-                //     // Turn the coverage into an alpha value
-                //     Rgba([colour.0, colour.1, colour.2, (v * 255.0) as u8]),
-                // );
             });
 
             // Pack the pixels from the glyph into 4-bit intensity values.
             packed_pixels.append(&mut vec_pack4(pixels));
-
-            // // Debug image write
-            // image
-            //     .save(format!("target/{}_glyph_{}.png", &name, glyph.id().0))
-            //     .unwrap();
 
             let x = bounding_box.min.x;
             let y = bounding_box.min.y;
