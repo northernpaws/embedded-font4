@@ -30,6 +30,9 @@ struct FontArgs {
     /// Path to the font file to embed.
     path: String,
 
+    /// Sets the font size in pixels.
+    size: Option<u8>,
+
     /// Specifies the characters to retain in the font.
     ///
     /// This is appended with other characterset options.
@@ -111,7 +114,12 @@ pub fn embed_font(args: TokenStream) -> TokenStream {
 
     // Take in our modified font, and rasterize it to 4-bit per pixel format, and convert
     // that into slices and structs as a TokenStream we can directly embed in Rust.
-    let output = rasterize_to_rust(parsed_args.name, ttf_bytes, 32, unicode_characters);
+    let output = rasterize_to_rust(
+        parsed_args.name,
+        ttf_bytes,
+        parsed_args.size.unwrap_or(12),
+        unicode_characters,
+    );
 
     output.into()
 }
