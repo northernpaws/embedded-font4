@@ -1,10 +1,16 @@
 #![cfg_attr(not(feature = "std"), no_std)]
 
+use core::fmt::Display;
+
 // Re-export the macros.
 pub use embedded_font4_macros::*;
 
+#[cfg(feature = "image")]
+pub mod image;
+
 /// Holds references to where the glyph is located in the associated
 /// packed data, and positional data for rendering.
+#[derive(Debug)]
 pub struct Glyph {
     /// Offset in bytes into the
     /// packed data for the glyph.
@@ -66,44 +72,72 @@ impl Glyph {
 
     /// The width of the glyph.
     #[inline(always)]
-    pub fn width(&self) -> i32 {
-        (self.whx & 0x3F) as i32
+    pub fn width(&self) -> u8 {
+        (self.whx & 0x3F) as u8
     }
 
     /// The height of the glyph.
     #[inline(always)]
-    pub fn height(&self) -> i32 {
-        (self.whx >> 6 & 0x3F) as i32
+    pub fn height(&self) -> u8 {
+        (self.whx >> 6 & 0x3F) as u8
     }
 
     /// The X position offset from the baseline.
     #[inline(always)]
-    pub fn position_x(&self) -> i32 {
-        (self.whx as i16 >> 12) as i32
+    pub fn position_x(&self) -> i8 {
+        (self.whx as i16 >> 12) as i8
     }
 
     /// The Y position offset from the baseline.
     #[inline(always)]
-    pub fn position_y(&self) -> i32 {
-        ((self.ay << 3) as i16 >> 9) as i32
+    pub fn position_y(&self) -> i8 {
+        ((self.ay << 3) as i16 >> 9) as i8
     }
 
     /// The horizontal advance from this glyph to the next.
     #[inline(always)]
-    pub fn advance(&self) -> i32 {
-        (self.ay & 0x3F) as i32
+    pub fn advance(&self) -> u8 {
+        (self.ay & 0x3F) as u8
     }
 
     /// The count in bytes of the glyph's 4-bit packed data.
     #[inline(always)]
-    pub fn bytes(&self) -> i32 {
+    pub fn bytes(&self) -> usize {
         // / 2 to go from 1 pixel-per-byte to 2 pixels-per-byte.
-        (self.width() * self.height()) / 2
+        //
+        // We ceil to round up, as when encoding, if we end up on
+        // the edge of a non divisable-by-two boundary, we add
+        // an extra empty 4-bits to the end of the remaining byte
+        // the make the glyphs end on byte-boundaries.
+        //
+        // This does mean we're using more bytes then we technically
+        // need to, but it makes the decoding a bit easier. On a full
+        // ASCII character set at 32px this is only a 13 byte overrun
+        // so it's not too bad.
+        (self.width() as usize * self.height() as usize).div_ceil(2)
+    }
+
+    /// Extracts the subslice containing the glyph's
+    /// data from the provided font data slice.
+    pub fn data(&self, data: &'static [u8]) -> &'static [u8] {
+        &data[self.offset as usize..self.offset as usize + self.bytes()]
+    }
+}
+
+impl Display for Glyph {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        write!(f, "offset: {}", self.offset)?;
+        write!(f, " width: {}", self.width())?;
+        write!(f, " height: {}", self.height())?;
+        write!(f, " x: {}", self.position_x())?;
+        write!(f, " y: {}", self.position_y())?;
+        write!(f, " advance: {}", self.advance())
     }
 }
 
 /// Collation of all the data associated with a font,
 /// including the packed pixel data and the glyphs.
+#[derive(Debug)]
 pub struct Font {
     /// The packed pixel data for the font.
     ///
@@ -181,5 +215,17 @@ mod tests {
         assert_eq!(font.glyph_index(0x61), Some(3));
         assert_eq!(font.glyph_index(0x62), Some(4));
         assert_eq!(font.glyph_index(0x63), Some(5));
+    }
+
+    #[test]
+    fn unpack_8bit() {
+        // Sanity check for the packing/unpacking math.
+
+        let src_0 = 12;
+        let src_1 = 8;
+        let packed = (src_0 << 4) | (src_1 & 0x0F);
+
+        assert_eq!((packed >> 4), 12);
+        assert_eq!((packed & 0x0F), 8);
     }
 }

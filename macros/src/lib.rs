@@ -111,7 +111,7 @@ pub fn embed_font(args: TokenStream) -> TokenStream {
 
     // Take in our modified font, and rasterize it to 4-bit per pixel format, and convert
     // that into slices and structs as a TokenStream we can directly embed in Rust.
-    let output = rasterize_to_rust(parsed_args.name, ttf_bytes, 12, unicode_characters);
+    let output = rasterize_to_rust(parsed_args.name, ttf_bytes, 32, unicode_characters);
 
     output.into()
 }

@@ -7,12 +7,15 @@ edition = "2024"
 embedded-font4-macros = { path = "./macros" }
 image = { version = "0.25.10", optional = true }
 
+[dev-dependencies]
+embedded-font4 = { path = ".", features = ["std", "image"] }
+
 [features]
-default = []
+default = ["image"]
 
 std = []
 
 ## Include utilities for rendering glyphs to images.
 ##
 ## Mainly useful for testing the output on desktop.
-image = ["dep:image"]
+image = ["std", "dep:image"]

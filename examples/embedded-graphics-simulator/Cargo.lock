@@ -317,6 +317,7 @@ name = "embedded-font4"
 version = "0.1.0"
 dependencies = [
  "embedded-font4-macros",
+ "image",
 ]
 
 [[package]]
