@@ -8,6 +8,11 @@ pub use embedded_font4_macros::*;
 #[cfg(feature = "image")]
 pub mod image;
 
+/// Prelude containing the types referenced by the generated font code.
+pub mod prelude {
+    pub use super::{Font, Glyph, embed_font};
+}
+
 /// Holds references to where the glyph is located in the associated
 /// packed data, and positional data for rendering.
 #[derive(Debug)]

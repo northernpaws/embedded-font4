@@ -1,5 +1,4 @@
-use embedded_font4::embed_font;
-use embedded_font4::{Font, Glyph};
+use embedded_font4::prelude::*;
 
 embed_font!(
     name = "REGULAR",
