@@ -1,0 +1,9 @@
+{
+    "rust-analyzer.cargo.allTargets": true,
+    "rust-analyzer.check.allTargets": true,
+    "rust-analyzer.linkedProjects": [
+        "Cargo.toml",
+        "macros/Cargo.toml",
+        "examples/embedded-graphics-simulator/Cargo.toml",
+    ]
+}
