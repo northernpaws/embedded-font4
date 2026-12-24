@@ -98,12 +98,13 @@ pub(crate) fn rasterize_to_rust(
             let height = (bounding_box.max.y - bounding_box.min.y) as u32;
 
             // Create a new rgba image for debugging the output.
-            let mut image = DynamicImage::new_rgba8(width, height).to_rgba8();
+            // let mut image = DynamicImage::new_rgba8(width, height).to_rgba8();
 
             // Use a dark red colour
             let colour = (150, 0, 0);
 
             let mut pixels: Vec<f32> = Vec::new();
+            pixels.resize(width as usize * height as usize, 0.0);
 
             // Draw the glyph into the image per-pixel by using the draw closure
             positioned_glyph.draw(|x, y, v| {
@@ -125,26 +126,28 @@ pub(crate) fn rasterize_to_rust(
                     );
                 }
 
-                // glyph.draw scans left->right top -> bottom so we
-                // don't need to do any special indexing.
-                pixels.push(v);
+                // Index it just in case draw() doesn't loop over
+                // the glyph in a predictable manner.
+                //
+                // You'd think it would, but there where some issues.
+                pixels[(y * width + x) as usize] = v;
 
                 // Debug image draw
-                image.put_pixel(
-                    x,
-                    y,
-                    // Turn the coverage into an alpha value
-                    Rgba([colour.0, colour.1, colour.2, (v * 255.0) as u8]),
-                );
+                // image.put_pixel(
+                //     x,
+                //     y,
+                //     // Turn the coverage into an alpha value
+                //     Rgba([colour.0, colour.1, colour.2, (v * 255.0) as u8]),
+                // );
             });
 
             // Pack the pixels from the glyph into 4-bit intensity values.
             packed_pixels.append(&mut vec_pack4(pixels));
 
-            // Debug image write
-            image
-                .save(format!("glyphs/glyph_{}.png", glyph.id().0))
-                .unwrap();
+            // // Debug image write
+            // image
+            //     .save(format!("target/{}_glyph_{}.png", &name, glyph.id().0))
+            //     .unwrap();
 
             let x = bounding_box.min.x;
             let y = bounding_box.min.y;
@@ -229,6 +232,11 @@ fn vec_pack4(bytes: Vec<f32>) -> Vec<u8> {
             // This is so that the start/end of glyphs in a packed
             // 4-bit slice always land on byte-boundaries, making
             // access less complicated.
+            //
+            // This does mean we're using more bytes then we technically
+            // need to, but it makes the decoding a bit easier. On a full
+            // ASCII character set at 32px this is only a 13 byte overrun
+            // so it's not too bad.
             let low = if values.len() == 2 {
                 (values[1] * 15.0) as u8
             } else {
