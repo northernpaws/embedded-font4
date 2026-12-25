@@ -29,6 +29,35 @@ fn main() {
     let image_a = FONT_REGULAR.render_glyph(0x41);
     image_a.save("uppercase_a.png").unwrap();
 }
+
+// Using the `embedded-graphics` feature:
+fn main () {
+    // do your embedded graphics setup...
+
+    let background: Rgb565 = Rgb888::new(8, 13, 15).into();
+    let text_primary: Rgb565 = Rgb888::new(240, 240, 240).into();
+
+    display.clear(background);
+
+    // Use the font style struct exported by the crate.
+    let text_style = Font4FontStyle {
+        font: &FONT_REGULAR,
+
+        // By setting both background_color and text_color, we
+        // get antialiasing against the background color.
+        text_color: Some(text_primary),
+        background_color: Some(background),
+    };
+
+    // Draw the time in the top center of the display
+    Text::with_alignment(
+        "14:29Z",
+        Point::new(240 / 2, 2),
+        &text_style,
+        Alignment::Center,
+    )
+    .draw(&mut display)?;
+}
 ```
 
 ## Contributing
