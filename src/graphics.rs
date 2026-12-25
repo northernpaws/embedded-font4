@@ -96,7 +96,24 @@ where
     }
 
     fn measure_string(&self, text: &str, position: Point, baseline: Baseline) -> TextMetrics {
-        todo!()
+        let mut metrics = TextMetrics {
+            bounding_box: Rectangle {
+                top_left: position,
+                size: Size {
+                    width: 0,
+                    height: self.line_height(),
+                },
+            },
+            next_position: position,
+        };
+
+        let text_glyphs = self.font.glyphs_iter(text);
+        metrics.bounding_box.size.width = text_glyphs.into_iter().map(|g| g.advance() as u32).sum();
+        metrics.next_position.x = metrics.bounding_box.size.width as i32;
+
+        println!("str width: {}", metrics.bounding_box.size.width);
+
+        metrics
     }
 
     fn line_height(&self) -> u32 {

@@ -4,7 +4,7 @@ use embedded_graphics::{
     pixelcolor::Rgb565,
     prelude::*,
     primitives::{Circle, Line, PrimitiveStyle, Rectangle},
-    text::Text,
+    text::{Alignment, Text},
 };
 
 use embedded_graphics_simulator::{OutputSettings, SimulatorDisplay, SimulatorEvent, Window};
@@ -20,8 +20,9 @@ fn main() -> Result<(), core::convert::Infallible> {
     let mut window = Window::new("st7789", &OutputSettings::default());
 
     let line_style = PrimitiveStyle::with_stroke(Rgb565::WHITE, 1);
+
     let text_style = Font4FontStyle {
-        font: &FONT_REGULAR,
+        font: &font::FONT_UI_12_BOLD,
         text_color: Some(Rgb565::WHITE),
         background_color: Some(Rgb565::BLACK),
     }; // MonoTextStyle::new(&FONT_6X9, Rgb565::WHITE);
@@ -38,11 +39,22 @@ fn main() -> Result<(), core::convert::Infallible> {
         .into_styled(line_style)
         .draw(&mut display)?;
 
+    Line::new(Point::new(240 / 2, 0), Point::new(240 / 2, 40))
+        .into_styled(line_style)
+        .draw(&mut display)?;
+
     Rectangle::new(Point::new(79, 15), Size::new(34, 34))
         .into_styled(line_style)
         .draw(&mut display)?;
 
-    Text::new("Hello World!", Point::new(5, 5), text_style).draw(&mut display)?;
+    // Text::new("14:29Z", Point::new(240 / 2, 5), text_style).draw(&mut display)?;
+    Text::with_alignment(
+        "14:29Z",
+        Point::new(240 / 2, 5),
+        text_style,
+        Alignment::Center,
+    )
+    .draw(&mut display)?;
 
     'running: loop {
         window.update(&display);
