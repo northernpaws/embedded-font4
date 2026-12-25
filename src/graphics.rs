@@ -1,7 +1,6 @@
 use core::iter;
 
 use embedded_graphics::{
-    Drawable,
     draw_target::DrawTarget,
     geometry::{Point, Size},
     pixelcolor::{Gray4, PixelColor, Rgb565, RgbColor},
@@ -45,7 +44,8 @@ where
 
 impl<C> TextRenderer for Font4FontStyle<C>
 where
-    C: PixelColor + From<Gray4>,
+    C: RgbColor + From<Rgb565>,
+    Rgb565: From<C>,
 {
     type Color = C;
 
@@ -67,14 +67,29 @@ where
 
         // Loop over each text character glyph and draw them to target.
         for glyph in text_glyphs {
-            glyph.draw(
-                self.font,
-                Point::new(
-                    position.x + glyph.position_x() as i32,
-                    position.y + glyph.position_y() as i32,
-                ),
-                target,
-            )?;
+            if let Some(foreground_color) = self.text_color {
+                let background_color = self.background_color.unwrap_or(Rgb565::BLACK.into());
+
+                glyph.draw_color(
+                    self.font,
+                    Point::new(
+                        position.x + glyph.position_x() as i32,
+                        position.y + glyph.position_y() as i32,
+                    ),
+                    background_color,
+                    foreground_color,
+                    target,
+                )?;
+            } else {
+                glyph.draw(
+                    self.font,
+                    Point::new(
+                        position.x + glyph.position_x() as i32,
+                        position.y + glyph.position_y() as i32,
+                    ),
+                    target,
+                )?;
+            }
 
             position.x += glyph.advance() as i32;
         }
@@ -123,44 +138,6 @@ where
 
 impl Glyph {
     /// Returns an iterator over the glyphs for the characters in the string.
-    fn glyph_pixel_iter_gray<C: PixelColor + From<Gray4>>(
-        &self,
-        font: &'static Font,
-    ) -> impl IntoIterator<Item = C> {
-        // Extract the data for the glyph from the packed font data.
-        let data = self.data(font.data);
-
-        let mut index = 0;
-        let mut low_next = false;
-
-        iter::from_fn(move || {
-            let byte = data[index];
-
-            let value = if !low_next {
-                let high = byte >> 4;
-
-                // next iter should read the low byte.
-                low_next = true;
-
-                high
-            } else {
-                let low = byte & 0x0F;
-
-                low_next = false;
-                index += 1;
-
-                low
-            };
-
-            if index >= data.len() {
-                return None;
-            }
-
-            return Some(Gray4::new(value).into());
-        })
-    }
-
-    /// Returns an iterator over the glyphs for the characters in the string.
     fn glyph_pixel_iter<C: RgbColor + From<Rgb565>>(
         &self,
         font: &'static Font,
@@ -202,6 +179,49 @@ impl Glyph {
         })
     }
 
+    /// Returns an iterator over the glyphs for the characters in the string.
+    fn glyph_pixel_iter_color<C: RgbColor + From<Rgb565>>(
+        &self,
+        font: &'static Font,
+        background_color: impl Into<Rgb565>,
+        foreground_color: impl Into<Rgb565>,
+    ) -> impl IntoIterator<Item = C> {
+        // Extract the data for the glyph from the packed font data.
+        let data = self.data(font.data);
+
+        let mut index = 0;
+        let mut low_next = false;
+
+        let background_color = background_color.into();
+        let foreground_color = foreground_color.into();
+
+        iter::from_fn(move || {
+            let byte = data[index];
+
+            let value = if !low_next {
+                let high = byte >> 4;
+
+                // next iter should read the low byte.
+                low_next = true;
+
+                high
+            } else {
+                let low = byte & 0x0F;
+
+                low_next = false;
+                index += 1;
+
+                low
+            };
+
+            if index >= data.len() {
+                return None;
+            }
+
+            return Some(blend_rgb565(&background_color, &foreground_color, value).into());
+        })
+    }
+
     /// Draw the glyph to an embedded-graphics `DrawTarget`.
     ///
     /// Needs the font data reference for the Glyph pased to it,
@@ -214,7 +234,7 @@ impl Glyph {
         target: &mut D,
     ) -> Result<(), D::Error>
     where
-        C: PixelColor + From<Gray4>,
+        C: RgbColor + From<Rgb565>,
         D: DrawTarget<Color = C>,
     {
         target.fill_contiguous(
@@ -222,7 +242,46 @@ impl Glyph {
                 top_left,
                 size: Size::new(self.width() as u32, self.height() as u32),
             },
-            self.glyph_pixel_iter_gray(font),
+            self.glyph_pixel_iter(font),
         )
     }
+
+    /// Draw the glyph to an embedded-graphics `DrawTarget`.
+    ///
+    /// Needs the font data reference for the Glyph pased to it,
+    /// if a reference for another font is incorrectly passed it
+    /// will crash.
+    fn draw_color<C, D>(
+        &self,
+        font: &'static Font,
+        top_left: Point,
+        background_color: C,
+        foreground_color: C,
+        target: &mut D,
+    ) -> Result<(), D::Error>
+    where
+        C: RgbColor + From<Rgb565>,
+        Rgb565: From<C>,
+        D: DrawTarget<Color = C>,
+    {
+        target.fill_contiguous(
+            &Rectangle {
+                top_left,
+                size: Size::new(self.width() as u32, self.height() as u32),
+            },
+            self.glyph_pixel_iter_color(font, background_color, foreground_color),
+        )
+    }
+}
+
+fn blend_rgb565(bg: &Rgb565, fg: &Rgb565, alpha_4bit: u8) -> Rgb565 {
+    let alpha = alpha_4bit as u16;
+    let inv_alpha = 15 - alpha;
+
+    // Rgb565 channels are 5-bit (0..31) for R/B and 6-bit (0..63) for G
+    let r = ((fg.r() as u16 * alpha + bg.r() as u16 * inv_alpha) / 15) as u8;
+    let g = ((fg.g() as u16 * alpha + bg.g() as u16 * inv_alpha) / 15) as u8;
+    let b = ((fg.b() as u16 * alpha + bg.b() as u16 * inv_alpha) / 15) as u8;
+
+    Rgb565::new(r, g, b)
 }
