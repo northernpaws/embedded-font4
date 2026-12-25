@@ -42,7 +42,7 @@ where
     }
 }
 
-impl<C> TextRenderer for Font4FontStyle<C>
+impl<C> TextRenderer for &Font4FontStyle<C>
 where
     C: RgbColor + From<Rgb565>,
     Rgb565: From<C>,
