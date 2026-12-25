@@ -61,7 +61,9 @@ pub(crate) fn rasterize_to_rust(
     //
     // This fixes the output scale being shorter then the specified
     // scale due to allowances for acenders/decenders.
-    let ref_glyph = font.glyph('H').scaled(Scale::uniform(1.0));
+    //
+    // TODO: This was having the opposite effect of making text taller then it needed to
+    /*let ref_glyph = font.glyph('H').scaled(Scale::uniform(1.0));
     if let Some(bb) = ref_glyph.exact_bounding_box() {
         let scale_factor = size as f32 / bb.height();
         scale = Scale::uniform(scale_factor);
@@ -69,7 +71,7 @@ pub(crate) fn rasterize_to_rust(
         // May want to try other characters, like a 0 in the case of numeric fonts.
         //
         // Otherwise, this falls back to best-matched height as defined by rustype.
-    }
+    }*/
 
     // Retrieve the vertical metrics of the
     // entire font for the requested scale.
