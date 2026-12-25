@@ -1,12 +1,15 @@
 #![cfg_attr(not(feature = "std"), no_std)]
 
-use core::fmt::Display;
+use core::{fmt::Display, iter};
 
 // Re-export the macros.
 pub use embedded_font4_macros::*;
 
 #[cfg(feature = "image")]
 pub mod image;
+
+#[cfg(feature = "embedded-graphics")]
+pub mod graphics;
 
 /// Prelude containing the types referenced by the generated font code.
 pub mod prelude {
@@ -157,6 +160,9 @@ pub struct Font {
 
     /// The run-length encoded unicode-codepoints to glyph index mapping table.
     pub codepoints: &'static [u16],
+
+    /// Line height in pixels.
+    pub line_height: u8,
 }
 
 impl Font {
@@ -192,6 +198,25 @@ impl Font {
     pub fn has_codepoint(&self, c: char) -> bool {
         self.glyph(c as u32).is_some()
     }
+
+    /// Returns an iterator over the glyphs for the characters in the string.
+    pub fn glyphs_iter(&self, text: &str) -> impl IntoIterator<Item = &Glyph> {
+        let mut chars = text.chars();
+
+        iter::from_fn(move || {
+            let Some(c) = chars.next() else {
+                return None;
+            };
+
+            match self.glyph(c as u32) {
+                Some(glyph) => Some(glyph),
+                None => {
+                    // TODO: this should return a unknown character indicator instead
+                    None
+                }
+            }
+        })
+    }
 }
 
 #[cfg(test)]
@@ -209,6 +234,7 @@ mod tests {
             data: &[],
             glyphs: &[],
             codepoints: &CODEPOINTS_RLE,
+            line_height: 0, // TODO:
         };
 
         // Check that the first RLE block is decoded correctly.

@@ -5,13 +5,14 @@ edition = "2024"
 
 [dependencies]
 embedded-font4-macros = { path = "./macros" }
+embedded-graphics = { version = "0.8.2", optional = true }
 image = { version = "0.25.10", optional = true }
 
 [dev-dependencies]
 embedded-font4 = { path = ".", features = ["std", "image"] }
 
 [features]
-default = ["image"]
+default = ["image", "embedded-graphics"]
 
 std = []
 
@@ -19,3 +20,6 @@ std = []
 ##
 ## Mainly useful for testing the output on desktop.
 image = ["std", "dep:image"]
+
+## Includes utilities for rending to embedded-graphics text.
+embedded-graphics = ["dep:embedded-graphics"]

@@ -1,3 +1,4 @@
+use embedded_font4::graphics::Font4FontStyle;
 use embedded_graphics::{
     mono_font::{MonoTextStyle, ascii::FONT_6X9},
     pixelcolor::Rgb565,
@@ -8,6 +9,8 @@ use embedded_graphics::{
 
 use embedded_graphics_simulator::{OutputSettings, SimulatorDisplay, SimulatorEvent, Window};
 
+use crate::font::FONT_REGULAR;
+
 mod font;
 
 fn main() -> Result<(), core::convert::Infallible> {
@@ -17,7 +20,11 @@ fn main() -> Result<(), core::convert::Infallible> {
     let mut window = Window::new("st7789", &OutputSettings::default());
 
     let line_style = PrimitiveStyle::with_stroke(Rgb565::WHITE, 1);
-    let text_style = MonoTextStyle::new(&FONT_6X9, Rgb565::WHITE);
+    let text_style = Font4FontStyle {
+        font: &FONT_REGULAR,
+        text_color: Some(Rgb565::WHITE),
+        background_color: Some(Rgb565::BLACK),
+    }; // MonoTextStyle::new(&FONT_6X9, Rgb565::WHITE);
 
     Circle::new(Point::new(72, 8), 48)
         .into_styled(line_style)

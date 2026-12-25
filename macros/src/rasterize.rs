@@ -167,6 +167,8 @@ pub(crate) fn rasterize_to_rust(
         .map(|v| Literal::from_str(&format!("0x{:02X}", v)).unwrap())
         .collect();
 
+    let line_height = (v_metrics.ascent + v_metrics.descent) as u8;
+
     quote! {
         /// Packed 4-bit pixel data for font, #packed_glyphs_count packed glyphs.
         static #bytes_ident: [u8; #packed_bytes] = [
@@ -188,6 +190,7 @@ pub(crate) fn rasterize_to_rust(
             data: &#bytes_ident,
             glyphs: &#glyphs_ident,
             codepoints: &#codes_ident,
+            line_height: #line_height,
         };
 
     }

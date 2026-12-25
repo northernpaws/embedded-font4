@@ -7,4 +7,4 @@ edition = "2024"
 embedded-graphics = "0.8.2"
 embedded-graphics-simulator = "0.8.0"
 
-embedded-font4 = { path = "../../", features = ["std"] }
+embedded-font4 = { path = "../../", features = ["std", "embedded-graphics"] }
