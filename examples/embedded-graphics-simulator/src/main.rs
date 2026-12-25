@@ -49,7 +49,7 @@ fn main() -> Result<(), core::convert::Infallible> {
 
     // Text::new("14:29Z", Point::new(240 / 2, 5), text_style).draw(&mut display)?;
     Text::with_alignment(
-        "14:29Z",
+        "14:29ZAaBbCc",
         Point::new(240 / 2, 5),
         text_style,
         Alignment::Center,

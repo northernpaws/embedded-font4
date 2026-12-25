@@ -34,7 +34,10 @@ impl ToTokens for Glyph {
         let y = self.y;
         let advance = self.advance;
 
+        let char_comment = format!(" '{}'", char::from_u32(self.codepoint).unwrap());
+
         tokens.extend(quote! {
+            #[doc=#char_comment]
             Glyph::new(#offset, #width, #height, #x, #y, #advance)
         });
     }
@@ -52,7 +55,21 @@ pub(crate) fn rasterize_to_rust(
     let font = Font::try_from_bytes(&font_bytes).expect("Error constructing Font");
 
     // Set the font scale in pixels to use.
-    let scale = Scale::uniform(size as f32);
+    let mut scale = Scale::uniform(size as f32);
+
+    // Adjust the scale using a tall character as reference.
+    //
+    // This fixes the output scale being shorter then the specified
+    // scale due to allowances for acenders/decenders.
+    let ref_glyph = font.glyph('H').scaled(Scale::uniform(1.0));
+    if let Some(bb) = ref_glyph.exact_bounding_box() {
+        let scale_factor = size as f32 / bb.height();
+        scale = Scale::uniform(scale_factor);
+    } else {
+        // May want to try other characters, like a 0 in the case of numeric fonts.
+        //
+        // Otherwise, this falls back to best-matched height as defined by rustype.
+    }
 
     // Retrieve the vertical metrics of the
     // entire font for the requested scale.
@@ -129,8 +146,28 @@ pub(crate) fn rasterize_to_rust(
             // Pack the pixels from the glyph into 4-bit intensity values.
             packed_pixels.append(&mut vec_pack4(pixels));
 
-            let x = bounding_box.min.x;
+            // TODO: Not ideal to cap it, but some characters are resulting
+            // in very large widths that aren't reasonable.
+            let x = if bounding_box.min.x >= 8 {
+                println!(
+                    "'{}': glyph x position is too large, got {}, needs x >= -8 && x < 8, will be truncated",
+                    char::from_u32(*c).unwrap(),
+                    bounding_box.min.x
+                );
+
+                7
+            } else {
+                bounding_box.min.x
+            };
+
             let y = bounding_box.min.y;
+
+            // Y is a signed 7-bit integer
+            assert!(
+                y >= -64 && y < 64,
+                "glyph y position is too large 64 < {} >= -64",
+                y
+            );
 
             // SAFETY: We can generally assume that the offset will be under u16, width and
             //  height under u8, etc. but this should probably be checked at some point.
