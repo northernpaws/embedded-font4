@@ -2,6 +2,16 @@
 
 Rust library for compile-time modification and 4-bit rasterization of True-Type Fonts, intended for rendering antialiased fonts on memory-constrained embedded devices.
 
+## Motivation
+
+We have several designs in progress for small handheld-type devices that need efficient text rendering on small displays. We weren't quite happy with the jagged edges on the typical 1-bit-per-pixel font approach, so to get some prettier text we implemented the 4-bit (15 steps of opacity) approach of several other embedded UI frameworks.
+
+![Example showing rendering of a few different font types](assets/image.png)
+
+In particular, the `embedded-graphics` demo in the repo ties into our interest in writing firmware for portable handheld radios, with some projects in that vein coming in 2027.
+
+The `condense_numerics` flag in the font macro is inspired by several open-source radio firmware projects that do that for efficient display of long numerical sequences on space-constrained displays.  
+
 ## Example
 
 ```rust

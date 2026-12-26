@@ -54,6 +54,37 @@ struct FontArgs {
     features: Option<Features>,
 }
 
+/// Performs compile-time modification and 4-bit rasterization of the supplied font.
+///
+/// ```
+/// embed_font!(
+///     name = "UI_BOLD",
+///     path = "fonts/JetBrainsMono-Bold.ttf",
+///     size = 46,
+///     // Unicode ASCII Characters
+///     // ref: https://www.rapidtables.com/code/text/unicode-characters.html
+///     character_range = 0x0020..0x007E
+/// );
+/// ```
+///
+/// The `condense_numerics` feature can be used to trim extra whitespace from around
+/// numerical and punctuation characters for more efficient display of long numerical
+/// sequences on space-constrained devices:
+///
+/// ```
+/// embed_font!(
+///     name = "FREQ",
+///     path = "fonts/JetBrainsMono-Bold.ttf",
+///     size = 46,
+///     // Unicode ASCII Numerics
+///     // ref: https://www.rapidtables.com/code/text/unicode-characters.html
+///     character_range = 0x002D..0x003A,
+///
+///     features(
+///         condense_numerics = true
+///     )
+/// );
+/// ```
 #[proc_macro]
 pub fn embed_font(args: TokenStream) -> TokenStream {
     let attr_args = match NestedMeta::parse_meta_list(args.into()) {
